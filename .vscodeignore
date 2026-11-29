@@ -3,6 +3,7 @@
 */**
 !resources/
 !out/
+!CHANGELOG.md
+!LICENSE.md
 !package.json
 !README.md
-!LICENSE.md

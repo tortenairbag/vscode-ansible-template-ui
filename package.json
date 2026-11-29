@@ -3,7 +3,7 @@
   "displayName": "Ansible Template UI",
   "description": "Extension to evaluate ansible templates",
   "icon": "resources/icon.png",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "publisher": "tortenairbag",
   "main": "./out/extension.js",
   "license": "MIT",
@@ -81,7 +81,7 @@
           },
           "tortenairbag.ansibleTemplateUi.roleDetectionMode": {
             "type": "string",
-            "default": "",
+            "default": "Directory lookup",
             "description": "Detection mode for roles via ansible command or file system lookup.",
             "enum": [
               "Ansible Galaxy",
