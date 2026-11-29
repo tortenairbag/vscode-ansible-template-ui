@@ -18,5 +18,6 @@
     "keymap"
   ],
 
-  "eslint.ignoreUntitled": true
+  "eslint.ignoreUntitled": true,
+  "js/ts.tsdk.path": "node_modules/typescript/lib"
 }

@@ -73,7 +73,7 @@ export class AnsibleTemplateUiManager {
   private static readonly TAGS_WHITELIST = "tag_whitelist_tasks";
   private static readonly TAGS_BLACKLIST = "tag_blacklist_tasks";
   private static readonly TEMPLATE_HOSTLIST = "{{ groups.all | default([]) | sort | unique }}";
-  private static readonly TEMPLATE_HOSTVARS = "{{ vars.keys() }}";
+  private static readonly TEMPLATE_HOSTVARS = "{{ query('ansible.builtin.varnames', '.*') | sort }}";
   private static readonly VIEW_RESOURCES_DIR = "out";
   private static readonly VIEW_SCHEMA = "tortenairbag.tabSession";
   private static readonly VIEW_TITLE = "Ansible Template UI";
@@ -477,6 +477,7 @@ export class AnsibleTemplateUiManager {
       {
         name: AnsibleTemplateUiManager.PLAYBOOK_TITLE,
         hosts: templateMessage.host,
+        connection: "local",
         gather_facts: templateMessage.gatherFacts,
         tasks: [
           {
@@ -485,7 +486,7 @@ export class AnsibleTemplateUiManager {
               recurse: false,
               file_type: "directory",
             },
-            loop: "{{ lookup('ansible.builtin.config', 'DEFAULT_ROLES_PATH') }}",
+            loop: "{{ [query('ansible.builtin.config', 'DEFAULT_ROLES_PATH'), [lookup('ansible.builtin.env', 'PWD') ~ '/roles']] | flatten }}",
             tags: [AnsibleTemplateUiManager.TAGS_WHITELIST],
             register: "_res",
           },
@@ -515,8 +516,8 @@ export class AnsibleTemplateUiManager {
     const role = templateMessage.role;
     const template = templateMessage.template;
     const variables = templateMessage.variables;
-    const playbook = yaml.stringify(playbookOverride ?? [
-      {
+    const playbook = yaml.stringify(playbookOverride ?? [{
+      ...{
         name: AnsibleTemplateUiManager.PLAYBOOK_TITLE,
         hosts: host,
         gather_facts: templateMessage.gatherFacts,
@@ -542,7 +543,8 @@ export class AnsibleTemplateUiManager {
           },
         ],
       },
-    ]);
+      ...(host === "localhost" ? { connection: "local" } : {}),
+    }]);
 
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (profile === undefined) {
