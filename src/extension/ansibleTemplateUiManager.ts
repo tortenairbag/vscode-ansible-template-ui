@@ -1,12 +1,11 @@
 import * as child_process from "child_process";
-import * as fs from "fs";
-import * as tmp from "tmp";
 import * as util from "util";
 import * as vscode from "vscode";
 import * as yaml from "yaml";
 import { ColorThemeKind, ExtensionContext, OutputChannel, Uri, Webview, WebviewPanel, WorkspaceFolder } from "vscode";
 import { isObject, isStringArray, parseVariableString } from "../@types/assertions";
 import { AnsiblePluginsRequestMessage, AnsiblePluginsResponseMessage, HostListRequestMessage, HostListResponseMessage, HostVarsRequestMessage, HostVarsResponseMessage, PreferenceRequestMessage, PreferenceResponseMessage, ProfileSettingsRequestMessage, RequestMessage, RequestMessageCommands, ResponseMessage, RolesRequestMessage, RolesResponseMessage, TemplateResultRequestMessage, TemplateResultResponseMessage } from "../@types/messageTypes";
+import { withPlaybook } from "./playbook";
 
 const execAsPromise = util.promisify(child_process.execFile);
 
@@ -556,20 +555,13 @@ export class AnsibleTemplateUiManager {
       return payload;
     }
 
-    const tmpFilePlaybook = tmp.fileSync();
-    const tmpFileVariables = tmp.fileSync();
-
-    fs.writeFileSync(tmpFilePlaybook.name, playbook);
-    fs.writeFileSync(tmpFileVariables.name, variables);
-
-    const args: string[] = [...profile.args, tmpFilePlaybook.name, "--tags", AnsibleTemplateUiManager.TAGS_WHITELIST, "--skip-tags", `always,${AnsibleTemplateUiManager.TAGS_BLACKLIST}`];
-    if (variables.trim() !== "") {
-      args.push("--extra-vars", `@${tmpFileVariables.name}`);
-    }
-    const result = await this.runAnsiblePlaybook(profile.cmdPlaybook, profile.env, args);
-
-    tmpFilePlaybook.removeCallback();
-    tmpFileVariables.removeCallback();
+    const result = await withPlaybook(this.workspaceUri?.fsPath, role, playbook, variables, (file, varsFile) => {
+      const args: string[] = [...profile.args, file, "--tags", AnsibleTemplateUiManager.TAGS_WHITELIST, "--skip-tags", `always,${AnsibleTemplateUiManager.TAGS_BLACKLIST}`];
+      if (varsFile !== undefined) {
+        args.push("--extra-vars", `@${varsFile}`);
+      }
+      return this.runAnsiblePlaybook(profile.cmdPlaybook, profile.env, args);
+    });
 
     let res = "Unknown error...";
     let isSuccessful = false;
